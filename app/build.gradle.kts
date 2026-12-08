@@ -46,9 +46,9 @@ android {
         applicationId = "com.lukr99.workout"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
+        versionCode = 18
         // Native rework release line. The frozen MAUI proof-of-concept already used v1.0.0.
-        versionName = "2.11.0"
+        versionName = "2.12.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

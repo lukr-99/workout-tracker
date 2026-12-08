@@ -7,10 +7,9 @@ all data on your phone and has no account. A web edition of the lifting part run
 
 ## Status
 
-- Latest release: [v2.11.0](https://github.com/lukr-99/workout-tracker/releases/tag/v2.11.0),
-  published 2026-11-12.
-- `main` is at version 2.11.0 plus unreleased work: Czech language, accent colours and an About page.
-  See `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
+- Latest release: [v2.12.0](https://github.com/lukr-99/workout-tracker/releases/tag/v2.12.0),
+  2026-12-08: Czech language, accent colours, an About page and workout name ideas.
+  See [CHANGELOG.md](CHANGELOG.md).
 - In daily personal use on one phone. Strength logging, Run Mode, backup and the updater are stable.
 - The Spotify control only opens Spotify.
 - The web edition is described in [docs/web-edition.md](docs/web-edition.md). It has no runs.

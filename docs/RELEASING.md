@@ -151,10 +151,10 @@ changes. GitHub secrets are encrypted and only workflows can read them; the keys
 password are still never committed, because this repository is public. The offline backups above
 stay the only way to recover the key.
 
-## Current state (2026-11-12)
+## Current state (2026-12-08)
 
-- Latest release: **v2.11.0** (`Ember-2.11.0.apk` and `Ember-2.11.0.apk.sha256`), published
-  2026-11-12, made with `publish-release.ps1`'s steps from this station.
+- Latest release: **v2.12.0** (`Ember-2.12.0.apk` and `Ember-2.12.0.apk.sha256`), 2026-12-08, made
+  by the tag-driven `release.yml` on GitHub.
 - Release signing on GitHub: the workflow is in place; the four secrets are uploaded with
   `tools/setup-signing.ps1`.
 - Keystore backed up on the flash drive (`android-keystores\workout-tracker`); **still needs a second
