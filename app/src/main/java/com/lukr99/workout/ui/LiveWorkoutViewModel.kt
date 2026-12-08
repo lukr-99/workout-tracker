@@ -467,8 +467,11 @@ class LiveWorkoutViewModel(
 
     // --- Finish / discard ----------------------------------------------------------------------
 
-    /** Saves the workout as finished, unticked sets counted or left out, then runs [afterSave] (the template update, if any). */
-    fun finish(countUnticked: Boolean, afterSave: suspend (WorkoutSession) -> Unit = {}, onDone: () -> Unit) {
+    /**
+     * Saves the workout as finished, unticked sets counted or left out, then runs [afterSave] (the
+     * template update, if any). A non-blank [name] replaces the workout's name.
+     */
+    fun finish(countUnticked: Boolean, name: String? = null, afterSave: suspend (WorkoutSession) -> Unit = {}, onDone: () -> Unit) {
         val session = draftState.value ?: return onDone()
         if (finalizing) return
         finalizing = true
@@ -476,6 +479,7 @@ class LiveWorkoutViewModel(
             try {
                 persistJob?.cancelAndJoin()
                 val counted = nowMillis().let { session.withUntickedSets(countUnticked, it).completedAt(it) }
+                    .let { if (name.isNullOrBlank()) it else it.copy(name = name.trim()) }
                 // Count the PR marks again, so a set edited or unticked after its banner keeps no stale mark.
                 val prIds = runCatching { insights.prSetIds(counted) { repo.locationScope(it, counted.locationId) } }.getOrNull()
                 val marked = if (prIds == null) counted else counted.copy(

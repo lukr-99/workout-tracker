@@ -8,6 +8,10 @@ The format is inspired by Keep a Changelog, and this project currently uses simp
 
 ### Added
 
+- **Name your workout when you finish it.** If a workout still has the default name, the finish
+  sheet now offers a few names to tap, like "Push day", "Morning pull" or "Monday legs", built from
+  the muscles you trained, the time and the weekday. You can type your own, or leave it empty to
+  keep the default name. It works offline and on Android and in the web edition.
 - **Czech language.** Settings, Appearance, Language lets you pick System, English or Čeština. System
   follows the phone or browser. Screens, dialogs, counts (with the right Czech forms for 1, 2 to 4
   and 5 or more), dates and the Android notifications are translated, on Android and in the web

@@ -218,7 +218,7 @@ class ComponentScreenshotTest {
                 WorkoutEntry(exerciseId = "fly", exerciseSnapshotName = "Cable fly", sortOrder = 1, strengthSets = List(3) { StrengthSet(reps = 12, weightKg = 15.0, performedAtUtc = 1L) }),
             ),
         )
-        FinishWorkoutSheet(session, template, UnitSystem.Metric, nowUtcMillis = 52 * 60_000L, onFinish = { _, _, _ -> }, onDismiss = {})
+        FinishWorkoutSheet(session, template, UnitSystem.Metric, nowUtcMillis = 52 * 60_000L, onFinish = { _, _, _, _ -> }, onDismiss = {})
     }
 
     @Test
@@ -234,7 +234,7 @@ class ComponentScreenshotTest {
                 WorkoutEntry(exerciseId = "fly", exerciseSnapshotName = "Cable fly", sortOrder = 1, strengthSets = List(3) { StrengthSet(reps = 12, weightKg = 15.0) }),
             ),
         )
-        FinishWorkoutSheet(session, template = null, units = UnitSystem.Metric, nowUtcMillis = 40 * 60_000L, onFinish = { _, _, _ -> }, onDismiss = {})
+        FinishWorkoutSheet(session, template = null, units = UnitSystem.Metric, nowUtcMillis = 40 * 60_000L, onFinish = { _, _, _, _ -> }, onDismiss = {})
     }
 
     @Test fun liveRunCardDark() = capture("live_run_card_dark", dark = true) { RunCard() }

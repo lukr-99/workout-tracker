@@ -192,9 +192,9 @@ internal fun LiveWorkoutSheets(
                 template = template,
                 units = units,
                 nowUtcMillis = nowMillis(),
-                onFinish = { choice, name, countUnticked ->
+                onFinish = { choice, name, countUnticked, workoutName ->
                     val from = template
-                    vm.finish(countUnticked, afterSave = { saved ->
+                    vm.finish(countUnticked, workoutName, afterSave = { saved ->
                         if (from != null) vm.templates.apply(saved, from, choice, name)
                         onWorkoutSaved(saved)
                     }) {
