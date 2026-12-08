@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lukr99.workout.domain.Estimates
 import com.lukr99.workout.domain.TemplateChange
+import com.lukr99.workout.domain.WorkoutNameSuggestions
 import com.lukr99.workout.domain.WorkoutSession
 import com.lukr99.workout.domain.WorkoutTemplate
 import com.lukr99.workout.domain.changesIn
@@ -57,21 +60,30 @@ import com.lukr99.workout.ui.components.Format
 import com.lukr99.workout.ui.theme.EmberTheme
 import com.lukr99.workout.ui.theme.Numbers
 import com.lukr99.workout.ui.i18n.LiveSheetsText
+import com.lukr99.workout.ui.i18n.LocalLanguage
+import com.lukr99.workout.ui.i18n.label
+import com.lukr99.workout.domain.DEFAULT_WORKOUT_NAME
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * "Finish workout?" with the numbers so far. When the workout started from [template] and went
  * differently, it lists the changes and asks whether to update the template, keep it, or save the
  * changes as a new one.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun FinishWorkoutSheet(
     session: WorkoutSession,
     template: WorkoutTemplate?,
     units: UnitSystem,
     nowUtcMillis: Long,
-    /** The template choice, the new template's name, and whether unticked sets count as done. */
-    onFinish: (TemplateChoice, String, Boolean) -> Unit,
+    /**
+     * The template choice, the new template's name, whether unticked sets count as done, and the
+     * name picked for a workout that still had the default one (null keeps the name as it is).
+     */
+    onFinish: (TemplateChoice, String, Boolean, String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = EmberTheme.colors
@@ -87,6 +99,16 @@ internal fun FinishWorkoutSheet(
     val sets = finished.entries.sumOf { e -> e.strengthSets.count { it.performedAtUtc != null } }
     val prs = finished.entries.sumOf { e -> e.strengthSets.count { it.isPr } }
     val volumeKg = finished.entries.sumOf { Estimates.volume(it.strengthSets) }
+    val canName = WorkoutNameSuggestions.isDefaultName(session.name)
+    val language = LocalLanguage.current
+    val ideas = remember(finished, language) {
+        if (!canName) emptyList() else {
+            val start = Instant.fromEpochMilliseconds(session.startedAtUtc).toLocalDateTime(TimeZone.currentSystemDefault())
+            WorkoutNameSuggestions.build(finished, start.hour, start.dayOfWeek.ordinal + 1).map { it.label(language) }
+        }
+    }
+    var workoutName by remember { mutableStateOf("") }
+    val workoutNameLabel = LiveSheetsText.nameFieldLabel.text()
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -101,6 +123,41 @@ internal fun FinishWorkoutSheet(
                 Stat(Format.volume(volumeKg, units), Format.unitLabel(units), LiveSheetsText.statLifted.text(), Modifier.weight(1f))
                 Stat(sets.toString(), "", LiveSheetsText.statSets.text(), Modifier.weight(1f))
                 Stat(prs.toString(), "", LiveSheetsText.statPrs.text(), Modifier.weight(1f), highlight = prs > 0)
+            }
+            if (canName) {
+                Text(
+                    LiveSheetsText.nameTitle.text(),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.sp,
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ideas.forEach { idea ->
+                        NameChip(idea, selected = workoutName.trim() == idea) { workoutName = if (workoutName.trim() == idea) "" else idea }
+                    }
+                }
+                val nameShape = RoundedCornerShape(14.dp)
+                BasicTextField(
+                    value = workoutName,
+                    onValueChange = { workoutName = it.take(60) },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.textPrimary),
+                    cursorBrush = SolidColor(colors.primary),
+                    decorationBox = { inner ->
+                        if (workoutName.isEmpty()) Text(LiveSheetsText.namePlaceholder.text(), style = MaterialTheme.typography.bodyLarge, color = colors.textTertiary)
+                        inner()
+                    },
+                    modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(nameShape).background(colors.surfaceRaised)
+                        .border(1.dp, colors.border, nameShape).padding(14.dp).semantics { contentDescription = workoutNameLabel },
+                )
+                Text(
+                    LiveSheetsText.nameHint.text("name" to DEFAULT_WORKOUT_NAME),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
             }
             if (unticked > 0) {
                 Text(
@@ -149,7 +206,12 @@ internal fun FinishWorkoutSheet(
             Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Pill(LiveSheetsText.keepGoing.text(), filled = false, Modifier.weight(1f), onDismiss)
                 Pill(LiveSheetsText.finish.text(), filled = true, Modifier.weight(1f)) {
-                    onFinish(if (template != null && changes.isNotEmpty()) choice else TemplateChoice.Keep, newName, countUnticked)
+                    onFinish(
+                        if (template != null && changes.isNotEmpty()) choice else TemplateChoice.Keep,
+                        newName,
+                        countUnticked,
+                        workoutName.trim().takeIf { canName && it.isNotEmpty() },
+                    )
                 }
             }
         }
@@ -186,6 +248,21 @@ private fun ChangeLine(change: TemplateChange) {
     Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = colors.textPrimary)
+    }
+}
+
+@Composable
+private fun NameChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = EmberTheme.colors
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        Modifier.clip(shape)
+            .background(if (selected) colors.primarySoft else colors.surface)
+            .border(1.5.dp, if (selected) colors.primary else colors.border, shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
     }
 }
 
