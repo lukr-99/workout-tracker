@@ -6,6 +6,8 @@ The format is inspired by Keep a Changelog, and this project currently uses simp
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-12-08
+
 ### Added
 
 - **Name your workout when you finish it.** If a workout still has the default name, the finish
