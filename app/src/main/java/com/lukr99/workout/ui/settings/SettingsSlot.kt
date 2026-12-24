@@ -5,18 +5,18 @@ package com.lukr99.workout.ui.settings
  * them (the web edition) answers false from [SettingsHost.has] and the screen leaves them out.
  */
 enum class SettingsSlot {
-    /** The wger exercise catalog row at the end of the Workouts section. */
+    /** The wger exercise catalog row at the end of the Workouts page. */
     Catalog,
 
-    /** The whole Health Connect section. */
+    /** The whole Health Connect page. */
     HealthConnect,
 
     /** The automatic backup rows at the top of Your data. */
     Backup,
 
-    /** The whole Updates section. */
+    /** The whole Updates page. */
     Updates,
 
-    /** The whole Claude section: the connector, sharing and Claude's proposals. */
+    /** The whole Claude page: the connector, sharing and Claude's proposals. */
     Claude,
 }

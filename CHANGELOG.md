@@ -13,6 +13,13 @@ The format is inspired by Keep a Changelog, and this project currently uses simp
   1, 1.5 or 2 hours or pick any time. History, stats and Health Connect get that time. A forgotten
   workout with no exercises is thrown away when you start the next one.
 
+### Changed
+
+- **Settings is a list of categories, and each one opens its own page.** Every row says what it is set
+  to now, like "Kilograms, rest 2:00" or "Backs up daily", and Updates is marked while a new version
+  waits. Problems, such as a failed backup, show above the list. A change shows "Saved" next to it. In a
+  wide window the list and the page sit side by side.
+
 ## [2.12.0] - 2026-12-08
 
 ### Added

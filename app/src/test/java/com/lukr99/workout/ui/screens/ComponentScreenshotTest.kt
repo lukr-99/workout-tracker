@@ -43,7 +43,6 @@ import com.lukr99.workout.ui.settings.ButtonRow
 import com.lukr99.workout.ui.settings.LinkRow
 import com.lukr99.workout.ui.settings.SettingsCard
 import com.lukr99.workout.ui.settings.SettingsRow
-import com.lukr99.workout.ui.settings.SettingsSection
 import com.lukr99.workout.ui.settings.ToggleRow
 import com.lukr99.workout.ui.theme.WorkoutTheme
 import org.junit.Rule
@@ -296,11 +295,11 @@ class ComponentScreenshotTest {
 
     @Composable
     private fun SettingsCards() = androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-        SettingsCard(SettingsSection.Appearance, jump = 1f, scroll = 0f) {
+        SettingsCard {
             SettingsRow("Theme", "Follows the phone unless you pick one.", first = true)
             ToggleRow("Reduce motion", "Fewer animations.", checked = false) {}
         }
-        SettingsCard(SettingsSection.YourData, jump = 0f, scroll = 0f) {
+        SettingsCard {
             ToggleRow("Automatic backup", "Daily to Documents/Ember. Last backup today 03:12.", checked = true, first = true) {}
             ButtonRow("Exercise catalog", "Download the open wger exercise database.", "Sync now", busy = true, busyLabel = "Syncing…") {}
             LinkRow("Import, export and delete", "Ember backups, Lyfta CSV, plain CSV.") {}

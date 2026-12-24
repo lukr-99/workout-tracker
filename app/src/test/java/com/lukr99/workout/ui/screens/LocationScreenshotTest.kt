@@ -29,7 +29,6 @@ import com.lukr99.workout.ui.components.SplitPromptCard
 import com.lukr99.workout.ui.components.TrackPerGymRow
 import com.lukr99.workout.ui.settings.LocationsSettings
 import com.lukr99.workout.ui.settings.SettingsCard
-import com.lukr99.workout.ui.settings.SettingsSection
 import com.lukr99.workout.ui.theme.WorkoutTheme
 import org.junit.Rule
 import org.junit.Test
@@ -50,7 +49,7 @@ class LocationScreenshotTest {
     @Test fun locationPiecesDark() = capture("location_pieces_dark", dark = true) { Pieces() }
 
     @Test fun locationSettingsDark() = capture("location_settings_dark", dark = true) {
-        SettingsCard(SettingsSection.Locations, jump = 0f, scroll = 0f) {
+        SettingsCard {
             LocationsSettings(
                 locations = listOf(Location(id = "brno", name = "Brno gym"), Location(id = "old", name = "Old gym", isArchived = true)) +
                     Location.builtIns,

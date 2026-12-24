@@ -63,8 +63,8 @@ class MessageCatalogTest {
 
     @Test
     fun valuesAreFilledIn() {
-        assertEquals("Version 2.12.0, who made it, feedback and credits.", SettingsText.aboutLinkHint.get(Language.English, "version" to "2.12.0"))
-        assertTrue(SettingsText.aboutLinkHint.get(Language.Czech, "version" to "2.12.0").startsWith("Verze 2.12.0"))
+        assertEquals("Version 2.12.0 is ready", SettingsText.summaryUpdateReady.get(Language.English, "version" to "2.12.0"))
+        assertTrue(SettingsText.summaryUpdateReady.get(Language.Czech, "version" to "2.12.0").startsWith("Verze 2.12.0"))
     }
 
     @Test

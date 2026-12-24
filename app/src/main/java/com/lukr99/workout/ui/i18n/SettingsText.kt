@@ -3,7 +3,26 @@ package com.lukr99.workout.ui.i18n
 /** Text on the Settings screen. */
 object SettingsText : TextCatalog("settings") {
     val title = msg("Settings", "Nastavení")
-    val sectionsLabel = msg("Settings sections", "Sekce nastavení")
+    val lead = msg("Changes save as you make them.", "Změny se ukládají hned.")
+    val backToSettings = msg("Back to Settings", "Zpět do nastavení")
+    val saved = msg("✓ Saved", "✓ Uloženo")
+    val problemsTitle = msg("Needs a look", "Potřebuje pozornost")
+    val openProblem = msg("Open", "Otevřít")
+
+    // The line under each category in the list: its current state
+    val summaryAppearance = msg("Theme {theme}, colour {accent}", "Motiv {theme}, barva {accent}")
+    val summaryWorkouts = msg("{unit}, rest {rest}", "{unit}, odpočinek {rest}")
+    val summaryLocations = plural("{n} place", "{n} places", "{n} místo", "{n} místa", "{n} míst")
+    val summaryChecking = msg("Checking…", "Zjišťuji…")
+    val summaryUnavailable = msg("Not ready on this phone", "Na tomto telefonu není připraveno")
+    val summaryConnected = msg("Connected", "Připojeno")
+    val summaryNotConnected = msg("Not connected", "Nepřipojeno")
+    val summaryBackupOff = msg("Automatic backup off", "Automatická záloha vypnutá")
+    val summaryBackupDaily = msg("Backs up daily", "Zálohuje denně")
+    val summaryBackupWeekly = msg("Backs up weekly", "Zálohuje týdně")
+    val summaryData = msg("Import, export and delete", "Import, export a smazání")
+    val summaryVersion = msg("Version {version}", "Verze {version}")
+    val summaryUpdateReady = msg("Version {version} is ready", "Verze {version} je připravená")
 
     val appearanceTitle = msg("Appearance", "Vzhled")
     val appearanceSummary = msg("How Ember looks on this phone.", "Jak Ember vypadá na tomto telefonu.")
@@ -45,7 +64,7 @@ object SettingsText : TextCatalog("settings") {
     val dataLink = msg("Import, export and delete", "Import, export a smazání")
     val dataLinkHint = msg("Ember backups, Lyfta CSV, plain CSV, and deleting all data.", "Zálohy Emberu, CSV z Lyfty, obyčejné CSV a smazání všech dat.")
     val aboutLink = msg("About Ember", "O aplikaci Ember")
-    val aboutLinkHint = msg("Version {version}, who made it, feedback and credits.", "Verze {version}, kdo ji vytvořil, zpětná vazba a poděkování.")
+    val aboutSummary = msg("Who made it, feedback and credits.", "Kdo ji vytvořil, zpětná vazba a poděkování.")
 
     val accentEmber = msg("Ember", "Ember", sameInCzech = true)
     val accentBlue = msg("Blue", "Modrá")

@@ -23,6 +23,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.lukr99.workout.ui.components.SegmentedControl
 import com.lukr99.workout.ui.i18n.SettingsText
 import com.lukr99.workout.ui.theme.EmberTheme
 
@@ -71,15 +76,29 @@ fun SettingsRow(
 }
 
 @Composable
-fun ToggleRow(label: String, hint: String?, checked: Boolean, first: Boolean = false, busy: Boolean = false, onChange: (Boolean) -> Unit) {
+fun ToggleRow(
+    label: String,
+    hint: String?,
+    checked: Boolean,
+    first: Boolean = false,
+    busy: Boolean = false,
+    /** False when the switch only starts something, like picking a folder, so nothing is saved yet. */
+    savesAtOnce: Boolean = true,
+    onChange: (Boolean) -> Unit,
+) {
     val colors = EmberTheme.colors
+    var saves by remember { mutableIntStateOf(0) }
     SettingsRow(label, hint, first) {
+        SavedMark(saves)
         if (busy) {
             CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp, color = colors.primary)
         } else {
             Switch(
                 checked = checked,
-                onCheckedChange = onChange,
+                onCheckedChange = {
+                    onChange(it)
+                    if (savesAtOnce) saves++
+                },
                 modifier = Modifier.semantics { contentDescription = label },
                 colors = SwitchDefaults.colors(
                     checkedTrackColor = colors.primary,
@@ -90,6 +109,47 @@ fun ToggleRow(label: String, hint: String?, checked: Boolean, first: Boolean = f
                 ),
             )
         }
+    }
+}
+
+/**
+ * A label and hint with a wide control under them. [control] gets the function to call with the picked
+ * value; a new value is saved and marked, and picking the current one again does nothing.
+ */
+@Composable
+fun <T> ChoiceRow(
+    label: String,
+    hint: String?,
+    selected: T,
+    onSelect: (T) -> Unit,
+    first: Boolean = false,
+    savesAtOnce: Boolean = true,
+    control: @Composable (select: (T) -> Unit) -> Unit,
+) {
+    var saves by remember { mutableIntStateOf(0) }
+    SettingsRow(label, hint, first) { SavedMark(saves) }
+    control { picked ->
+        if (picked != selected) {
+            onSelect(picked)
+            if (savesAtOnce) saves++
+        }
+    }
+}
+
+/** Two to four short options. */
+@Composable
+fun <T> SegmentedRow(
+    label: String,
+    hint: String?,
+    options: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    optionLabel: (T) -> String,
+    first: Boolean = false,
+    savesAtOnce: Boolean = true,
+) {
+    ChoiceRow(label, hint, selected, onSelect, first, savesAtOnce) { select ->
+        SegmentedControl(options, selected, select, optionLabel, Modifier.padding(bottom = 8.dp))
     }
 }
 
@@ -138,7 +198,7 @@ fun PillButton(text: String, busy: Boolean = false, danger: Boolean = false, onC
     }
 }
 
-/** The outlined block for destructive actions, at the end of the section it affects. */
+/** The outlined block for destructive actions, at the end of the page it affects. */
 @Composable
 fun DangerZone(content: @Composable () -> Unit) {
     val colors = EmberTheme.colors

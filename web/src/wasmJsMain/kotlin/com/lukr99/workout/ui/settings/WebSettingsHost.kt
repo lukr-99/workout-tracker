@@ -19,5 +19,14 @@ internal class WebSettingsHost : SettingsHost {
     override fun Rows(slot: SettingsSlot, onOpenPrivacy: () -> Unit) = Unit
 
     @Composable
+    override fun summary(category: SettingsCategory): String? = null
+
+    @Composable
+    override fun needsAttention(category: SettingsCategory): Boolean = false
+
+    @Composable
+    override fun problems(): List<SettingsProblem> = emptyList()
+
+    @Composable
     override fun Overlays() = Unit
 }
