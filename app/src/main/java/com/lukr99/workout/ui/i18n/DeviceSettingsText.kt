@@ -44,6 +44,7 @@ object DeviceSettingsText : TextCatalog("deviceSettings") {
         "Saves a full backup to a folder you pick, on this phone or in the cloud.",
         "Uloží plnou zálohu do složky, kterou vybereš, v telefonu nebo v cloudu.",
     )
+    val backupProblem = msg("The last automatic backup failed.", "Poslední automatická záloha selhala.")
     val backupHowOften = msg("How often", "Jak často")
     val backupDaily = msg("Daily", "Denně")
     val backupWeekly = msg("Weekly", "Týdně")

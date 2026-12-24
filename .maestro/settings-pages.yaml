@@ -1,0 +1,41 @@
+# Settings on Ember dev: the category list opens a page, the page shows its rows, and Back returns to
+# the list before it leaves Settings. Run on an emulator only:
+#   .\tools\ui-check.ps1 -PackageName com.lukr99.workout.debug -Flow .maestro
+appId: com.lukr99.workout.debug
+name: Settings pages
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "nav_home"
+    timeout: 15000
+- tapOn: "Settings"
+- assertVisible:
+    id: "settings_list"
+- takeScreenshot: settings-list
+- tapOn:
+    id: "settings_cat_workouts"
+- assertVisible:
+    id: "settings_page_workouts"
+- tapOn: "Pounds"
+- assertVisible: "✓ Saved"
+- back
+- assertVisible: "Pounds, rest .*"
+- tapOn:
+    id: "settings_cat_workouts"
+- tapOn: "Kilograms"
+- tapOn:
+    id: "settings_back"
+- assertVisible: "Kilograms, rest .*"
+- scrollUntilVisible:
+    element:
+      id: "settings_cat_updates"
+- tapOn:
+    id: "settings_cat_updates"
+- assertVisible:
+    id: "settings_page_updates"
+- takeScreenshot: settings-updates
+- back
+- back
+- assertVisible:
+    id: "nav_home"

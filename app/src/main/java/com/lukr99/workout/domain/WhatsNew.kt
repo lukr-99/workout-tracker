@@ -9,6 +9,15 @@ object WhatsNew {
 
     val notes: List<WhatsNewNote> = listOf(
         WhatsNewNote(
+            versionCode = 19,
+            title = "New in Ember",
+            lines = listOf(
+                "If you forget to finish a workout, Ember asks after a day when it ended.",
+                "Settings is a short list now. Tap a category to open its page.",
+                "Each row in Settings says what it is set to, and marks a waiting update or a problem.",
+            ),
+        ),
+        WhatsNewNote(
             versionCode = 18,
             title = "New in Ember",
             lines = listOf(

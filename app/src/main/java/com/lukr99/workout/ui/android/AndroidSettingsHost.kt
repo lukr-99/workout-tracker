@@ -6,7 +6,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import com.lukr99.workout.ui.about.AboutEdition
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -14,20 +13,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
+import com.lukr99.workout.data.backup.BackupResult
 import com.lukr99.workout.data.health.HealthConnectAvailability
+import com.lukr99.workout.ui.UpdatesState
 import com.lukr99.workout.ui.UpdatesViewModel
 import com.lukr99.workout.ui.components.LocalToast
-import com.lukr99.workout.ui.components.SegmentedControl
 import com.lukr99.workout.ui.settings.ButtonRow
 import com.lukr99.workout.ui.settings.LinkRow
+import com.lukr99.workout.ui.settings.SegmentedRow
+import com.lukr99.workout.ui.settings.SettingsCategory
 import com.lukr99.workout.ui.settings.SettingsHost
+import com.lukr99.workout.ui.settings.SettingsProblem
 import com.lukr99.workout.ui.settings.SettingsRow
 import com.lukr99.workout.ui.settings.SettingsSlot
+import com.lukr99.workout.ui.settings.SettingsSummaries
 import com.lukr99.workout.ui.settings.ToggleRow
 import com.lukr99.workout.ui.theme.EmberTheme
 
@@ -35,7 +37,7 @@ import com.lukr99.workout.ui.theme.EmberTheme
  * Android's [SettingsHost]: the wger catalog, Health Connect, automatic backup, the updater and the
  * Claude connector.
  * The launchers are made here, at the top of the Settings screen, so a result still finds its
- * handler after the row that started it has scrolled out of the list.
+ * handler after the page that started it was closed.
  */
 @Composable
 fun rememberAndroidSettingsHost(vm: AndroidSettingsViewModel, updates: UpdatesViewModel, claude: ClaudeSettingsViewModel): SettingsHost {
@@ -76,9 +78,57 @@ private class AndroidSettingsHost(
     }
 
     @Composable
+    override fun summary(category: SettingsCategory): String? {
+        val lang = LocalLanguage.current
+        return when (category) {
+            SettingsCategory.HealthConnect -> {
+                val health by vm.healthConnectUi.collectAsState()
+                SettingsSummaries.healthConnect(
+                    available = health.availability == HealthConnectAvailability.Available,
+                    connected = health.connected.takeIf { health.availability != null },
+                    language = lang,
+                )
+            }
+            SettingsCategory.Claude -> {
+                val state by claude.ui.collectAsState()
+                SettingsSummaries.claude(state.link != null, lang)
+            }
+            SettingsCategory.YourData -> {
+                val backup by vm.backupState.collectAsState()
+                SettingsSummaries.backup(backup.intervalHours.takeIf { backup.enabled }, lang)
+            }
+            SettingsCategory.Updates -> {
+                val state by updates.state.collectAsState()
+                SettingsSummaries.updates(state.currentVersion, state.offer?.version, lang)
+            }
+            else -> null
+        }
+    }
+
+    @Composable
+    override fun needsAttention(category: SettingsCategory): Boolean {
+        val state by updates.state.collectAsState()
+        return category == SettingsCategory.Updates && state.offer != null
+    }
+
+    @Composable
+    override fun problems(): List<SettingsProblem> {
+        val backup by vm.backupState.collectAsState()
+        val backupError by vm.backupError.collectAsState()
+        val health by vm.healthConnectUi.collectAsState()
+        val claudeState by claude.ui.collectAsState()
+        val backupFailed = backupError
+            ?: DeviceSettingsText.backupProblem.text().takeIf { backup.enabled && backup.lastResult == BackupResult.Failed }
+        return listOfNotNull(
+            backupFailed?.let { SettingsProblem(SettingsCategory.YourData, it) },
+            health.error?.let { SettingsProblem(SettingsCategory.HealthConnect, it) },
+            claudeState.error?.takeIf { claudeState.link != null }?.let { SettingsProblem(SettingsCategory.Claude, it) },
+        )
+    }
+
+    @Composable
     override fun Overlays() {
         val health by vm.healthConnectUi.collectAsState()
-        val updateState by updates.state.collectAsState()
         val toast = LocalToast.current
         val lang = LocalLanguage.current
         ClaudeSettingsDialogs(claude) { serverUrl, setupSecret ->
@@ -100,15 +150,20 @@ private class AndroidSettingsHost(
                 vm.consumeHealthSummary()
             }
         }
-        updateState.offer?.let { offer ->
-            AlertDialog(
-                onDismissRequest = updates::dismissOffer,
-                confirmButton = { TextButton(enabled = !updateState.busy, onClick = updates::downloadAndInstall) { Text(DeviceSettingsText.updateDownload.text()) } },
-                dismissButton = { TextButton(enabled = !updateState.busy, onClick = updates::dismissOffer) { Text(DeviceSettingsText.updateLater.text()) } },
-                title = { Text(DeviceSettingsText.updateOfferTitle.text("version" to offer.version)) },
-                text = { Text(offer.notes.ifBlank { DeviceSettingsText.updateNewVersion.get(lang) }.take(600), color = EmberTheme.colors.textSecondary) },
-            )
-        }
+    }
+
+    /** The waiting version and its notes, over the Updates page only: the list just marks the row. */
+    @Composable
+    private fun UpdateOfferDialog(state: UpdatesState) {
+        val lang = LocalLanguage.current
+        val offer = state.offer ?: return
+        AlertDialog(
+            onDismissRequest = updates::dismissOffer,
+            confirmButton = { TextButton(enabled = !state.busy, onClick = updates::downloadAndInstall) { Text(DeviceSettingsText.updateDownload.text()) } },
+            dismissButton = { TextButton(enabled = !state.busy, onClick = updates::dismissOffer) { Text(DeviceSettingsText.updateLater.text()) } },
+            title = { Text(DeviceSettingsText.updateOfferTitle.text("version" to offer.version)) },
+            text = { Text(offer.notes.ifBlank { DeviceSettingsText.updateNewVersion.get(lang) }.take(600), color = EmberTheme.colors.textSecondary) },
+        )
     }
 
     @Composable
@@ -177,13 +232,28 @@ private class AndroidSettingsHost(
             checked = backup.enabled,
             first = true,
             busy = backupBusy,
+            savesAtOnce = false,
         ) { enabled -> if (enabled) backupFolderLauncher.launch(null) else vm.disableBackup() }
-        SettingsRow(DeviceSettingsText.backupHowOften.text(), null)
         val interval = if (backup.enabled) backup.intervalHours else backupOptions.intervalHours
-        SegmentedControl(listOf(24L, 168L), interval, { vm.setBackupInterval(it) }, label = { if (it == 24L) DeviceSettingsText.backupDaily.get(lang) else DeviceSettingsText.backupWeekly.get(lang) }, modifier = Modifier.padding(bottom = 8.dp))
-        SettingsRow(DeviceSettingsText.backupKeepTitle.text(), DeviceSettingsText.backupKeepHint.text())
+        SegmentedRow(
+            DeviceSettingsText.backupHowOften.text(),
+            null,
+            options = listOf(24L, 168L),
+            selected = interval,
+            onSelect = vm::setBackupInterval,
+            optionLabel = { if (it == 24L) DeviceSettingsText.backupDaily.get(lang) else DeviceSettingsText.backupWeekly.get(lang) },
+            savesAtOnce = backup.enabled,
+        )
         val kept = if (backup.enabled) backup.retentionCount else backupOptions.retentionCount
-        SegmentedControl(listOf(3, 7, 14), kept, { vm.setBackupRetention(it) }, label = { it.toString() }, modifier = Modifier.padding(bottom = 8.dp))
+        SegmentedRow(
+            DeviceSettingsText.backupKeepTitle.text(),
+            DeviceSettingsText.backupKeepHint.text(),
+            options = listOf(3, 7, 14),
+            selected = kept,
+            onSelect = vm::setBackupRetention,
+            optionLabel = { it.toString() },
+            savesAtOnce = backup.enabled,
+        )
     }
 
     @Composable
@@ -206,6 +276,7 @@ private class AndroidSettingsHost(
             checked = autoCheck,
             onChange = updates::setAutoCheck,
         )
+        UpdateOfferDialog(updateState)
         LinkRow(DeviceSettingsText.updateReleasesTitle.text(), DeviceSettingsText.updateReleasesHint.text(), outside = true) {
             runCatching { uriHandler.openUri(UpdatesViewModel.RELEASES_URL) }
         }

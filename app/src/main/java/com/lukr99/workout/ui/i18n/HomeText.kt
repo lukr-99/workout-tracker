@@ -16,6 +16,8 @@ object HomeText : TextCatalog("home") {
     val weekStreak = plural("{n} week streak", "{n} week streak", "{n} týden v řadě", "{n} týdny v řadě", "{n} týdnů v řadě")
 
     val inProgress = msg("IN PROGRESS · {n} MIN", "PROBÍHÁ · {n} MIN")
+    val whenDidYouFinish = msg("WHEN DID YOU FINISH?", "KDY JSI SKONČIL?")
+    val pickTime = msg("Pick time", "Vybrat čas")
     val exercisesOf = plural(
         "{done} of {n} exercise",
         "{done} of {n} exercises",

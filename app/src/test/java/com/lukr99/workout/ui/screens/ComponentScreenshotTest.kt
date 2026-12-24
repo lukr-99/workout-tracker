@@ -43,7 +43,6 @@ import com.lukr99.workout.ui.settings.ButtonRow
 import com.lukr99.workout.ui.settings.LinkRow
 import com.lukr99.workout.ui.settings.SettingsCard
 import com.lukr99.workout.ui.settings.SettingsRow
-import com.lukr99.workout.ui.settings.SettingsSection
 import com.lukr99.workout.ui.settings.ToggleRow
 import com.lukr99.workout.ui.theme.WorkoutTheme
 import org.junit.Rule
@@ -218,7 +217,7 @@ class ComponentScreenshotTest {
                 WorkoutEntry(exerciseId = "fly", exerciseSnapshotName = "Cable fly", sortOrder = 1, strengthSets = List(3) { StrengthSet(reps = 12, weightKg = 15.0, performedAtUtc = 1L) }),
             ),
         )
-        FinishWorkoutSheet(session, template, UnitSystem.Metric, nowUtcMillis = 52 * 60_000L, onFinish = { _, _, _, _ -> }, onDismiss = {})
+        FinishWorkoutSheet(session, template, UnitSystem.Metric, nowUtcMillis = 52 * 60_000L, onFinish = { _, _, _, _, _ -> }, onDismiss = {})
     }
 
     @Test
@@ -234,7 +233,7 @@ class ComponentScreenshotTest {
                 WorkoutEntry(exerciseId = "fly", exerciseSnapshotName = "Cable fly", sortOrder = 1, strengthSets = List(3) { StrengthSet(reps = 12, weightKg = 15.0) }),
             ),
         )
-        FinishWorkoutSheet(session, template = null, units = UnitSystem.Metric, nowUtcMillis = 40 * 60_000L, onFinish = { _, _, _, _ -> }, onDismiss = {})
+        FinishWorkoutSheet(session, template = null, units = UnitSystem.Metric, nowUtcMillis = 40 * 60_000L, onFinish = { _, _, _, _, _ -> }, onDismiss = {})
     }
 
     @Test
@@ -247,7 +246,7 @@ class ComponentScreenshotTest {
                 WorkoutEntry(exerciseId = "squat", exerciseSnapshotName = "Squat", exerciseSnapshotPrimaryBodyPart = "Quads", sortOrder = 1, strengthSets = List(3) { StrengthSet(reps = 5, weightKg = 100.0, performedAtUtc = 1L) }),
             ),
         )
-        FinishWorkoutSheet(session, template = null, units = UnitSystem.Metric, nowUtcMillis = 40 * 60_000L, onFinish = { _, _, _, _ -> }, onDismiss = {})
+        FinishWorkoutSheet(session, template = null, units = UnitSystem.Metric, nowUtcMillis = 40 * 60_000L, onFinish = { _, _, _, _, _ -> }, onDismiss = {})
     }
 
     @Test fun liveRunCardDark() = capture("live_run_card_dark", dark = true) { RunCard() }
@@ -296,11 +295,11 @@ class ComponentScreenshotTest {
 
     @Composable
     private fun SettingsCards() = androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-        SettingsCard(SettingsSection.Appearance, jump = 1f, scroll = 0f) {
+        SettingsCard {
             SettingsRow("Theme", "Follows the phone unless you pick one.", first = true)
             ToggleRow("Reduce motion", "Fewer animations.", checked = false) {}
         }
-        SettingsCard(SettingsSection.YourData, jump = 0f, scroll = 0f) {
+        SettingsCard {
             ToggleRow("Automatic backup", "Daily to Documents/Ember. Last backup today 03:12.", checked = true, first = true) {}
             ButtonRow("Exercise catalog", "Download the open wger exercise database.", "Sync now", busy = true, busyLabel = "Syncing…") {}
             LinkRow("Import, export and delete", "Ember backups, Lyfta CSV, plain CSV.") {}

@@ -20,15 +20,19 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lukr99.workout.ui.i18n.AppText
 import com.lukr99.workout.data.AppContainer
@@ -54,6 +58,8 @@ import com.lukr99.workout.ui.screens.TemplateEditorScreen
 import com.lukr99.workout.ui.screens.TemplatePreviewSheet
 import com.lukr99.workout.ui.screens.WorkoutDetailScreen
 import com.lukr99.workout.ui.settings.SettingsScreen
+
+private const val SETTINGS_STATE = "settings"
 
 /**
  * App root. The 5-item shell — `Home · Runs · (＋ Start) · Progress · Settings` — with the center
@@ -111,9 +117,26 @@ fun App(container: AppContainer) {
         if (Route.LiveWorkout in nav.stack) liveVm.reloadActive(onNone = { nav.popTo(Route.LiveWorkout) })
     }
 
+    // Settings keeps its open page and scroll while a screen it opened is on top, and starts over at
+    // its list once it has been left.
+    val settingsState = rememberSaveableStateHolder()
+    val inSettings = Route.Settings in nav.stack
+    LaunchedEffect(inSettings) { if (!inSettings) settingsState.removeState(SETTINGS_STATE) }
+
     fun startWorkout(templateId: String? = null) {
         liveVm.startOrResume(templateId)
         nav.push(Route.LiveWorkout)
+    }
+
+    // A workout forgotten for more than a day opens by itself, and its screen asks when it ended.
+    var resumes by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        resumes++
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(activeSession, resumes) {
+        val session = activeSession ?: return@LaunchedEffect
+        if (nav.stack.isEmpty() && !runActive && liveVm.shouldOpenForFinishTime(session)) startWorkout()
     }
 
     fun startRun() {
@@ -242,15 +265,17 @@ fun App(container: AppContainer) {
                         Route.LiveRun, is Route.RunDetail, Route.RoutePlanner ->
                             platform.RunRoute(overlay, settings.units, onClose = { nav.pop() })
                         Route.Settings -> Box(Modifier.fillMaxSize().padding(horizontal = 18.dp).padding(top = 12.dp)) {
-                            SettingsScreen(
-                                vm = settingsVm,
-                                host = platform.rememberSettingsHost(),
-                                locationsVm = locationsVm,
-                                onOpenData = { nav.push(Route.DataTransfer) },
-                                onOpenPrivacy = { nav.push(Route.PrivacyPolicy) },
-                                onOpenAbout = { nav.push(Route.About) },
-                                onBack = { nav.pop() },
-                            )
+                            settingsState.SaveableStateProvider(SETTINGS_STATE) {
+                                SettingsScreen(
+                                    vm = settingsVm,
+                                    host = platform.rememberSettingsHost(),
+                                    locationsVm = locationsVm,
+                                    onOpenData = { nav.push(Route.DataTransfer) },
+                                    onOpenPrivacy = { nav.push(Route.PrivacyPolicy) },
+                                    onOpenAbout = { nav.push(Route.About) },
+                                    onBack = { nav.pop() },
+                                )
+                            }
                         }
                         is Route.TemplateEditor -> TemplateEditorScreen(
                             vm = libraryVm,

@@ -169,7 +169,7 @@ Failures show as a message on the screen that started the call. There are no bac
 
 - Room migrations are one numbered file each in `data/migrations/` (`Migration0008ExerciseGuides`),
   listed in order by `WorkoutMigrations.ALL`. Schemas 1 to 10 are checked in under `app/schemas/`.
-- Five screen files are still over 400 lines: `LiveRunScreen`, `SettingsScreen`,
+- Four screen files are still over 400 lines: `LiveRunScreen`,
   `LiveWorkoutScreen`, `WorkoutDetailScreen` and `App.kt`. The planned redesign rewrites them, so
   they were not split first. Split any of them you change before then.
 - Strings are written in the Compose code, not in `strings.xml`. The planned redesign moves them.

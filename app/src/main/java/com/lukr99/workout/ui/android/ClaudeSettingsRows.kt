@@ -23,9 +23,9 @@ import androidx.compose.ui.unit.dp
 import com.lukr99.workout.data.claude.Proposal
 import com.lukr99.workout.data.claude.ShareMode
 import com.lukr99.workout.ui.components.LocalToast
-import com.lukr99.workout.ui.components.SegmentedControl
 import com.lukr99.workout.ui.settings.ButtonRow
 import com.lukr99.workout.ui.settings.PillButton
+import com.lukr99.workout.ui.settings.SegmentedRow
 import com.lukr99.workout.ui.settings.SettingsRow
 import com.lukr99.workout.ui.theme.EmberTheme
 import java.time.Instant
@@ -65,19 +65,19 @@ fun ClaudeSettingsRows(vm: ClaudeSettingsViewModel) {
             }
         }
     }
-    SettingsRow(ClaudeText.whenAsksTitle.text(), ClaudeText.whenAsksHint.text())
-    SegmentedControl(
+    SegmentedRow(
+        ClaudeText.whenAsksTitle.text(),
+        ClaudeText.whenAsksHint.text(),
         options = ShareMode.entries,
         selected = state.shareMode,
         onSelect = vm::setShareMode,
-        label = {
+        optionLabel = {
             when (it) {
                 ShareMode.Ask -> ClaudeText.modeAsk.get(lang)
                 ShareMode.Automatic -> ClaudeText.modeAutomatic.get(lang)
                 ShareMode.Never -> ClaudeText.modeNever.get(lang)
             }
         },
-        modifier = Modifier.padding(bottom = 8.dp),
     )
     ButtonRow(
         label = ClaudeText.sharedData.text(),
