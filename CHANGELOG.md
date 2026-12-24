@@ -6,6 +6,13 @@ The format is inspired by Keep a Changelog, and this project currently uses simp
 
 ## [Unreleased]
 
+### Added
+
+- **A workout lasts one day at most.** If you forget to finish one, its clock stops after 24 hours and
+  Ember asks when you really finished. The time of your last ticked set is filled in; you can also tap
+  1, 1.5 or 2 hours or pick any time. History, stats and Health Connect get that time. A forgotten
+  workout with no exercises is thrown away when you start the next one.
+
 ## [2.12.0] - 2026-12-08
 
 ### Added

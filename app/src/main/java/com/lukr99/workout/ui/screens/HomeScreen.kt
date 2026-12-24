@@ -52,6 +52,7 @@ import com.lukr99.workout.domain.localDecimal
 import com.lukr99.workout.domain.TrainingDay
 import com.lukr99.workout.domain.TrainingWeek
 import com.lukr99.workout.domain.WorkoutSession
+import com.lukr99.workout.domain.WorkoutTimeCap
 import com.lukr99.workout.domain.WorkoutTemplate
 import com.lukr99.workout.settings.UnitSystem
 import com.lukr99.workout.ui.AppTags
@@ -117,7 +118,8 @@ fun HomeScreen(
         claudeCard?.let { card -> item(key = "claude") { card() } }
         whatsNew?.let { note -> item(key = "whats-new") { WhatsNewCard(note, vm::dismissWhatsNew) } }
         locationSetupCard?.let { card -> item(key = "location-setup") { card() } }
-        active?.let { session -> item { ResumeCard(session, onResume) } }
+        // A forgotten workout with no exercises has nothing to resume or finish.
+        active?.takeUnless { it.entries.isEmpty() && WorkoutTimeCap.isOver(it, nowMillis()) }?.let { session -> item { ResumeCard(session, onResume) } }
         item { SectionLabel(HomeText.thisWeek.text()) { Streak(snapshot.consistency.currentWeeklyStreak) } }
         item { WeekCard(week, units, showRuns) { if (it.isRun) onOpenRun(it.id) else onOpenSession(it.id) } }
         if (templates.isNotEmpty()) {
@@ -185,7 +187,9 @@ private fun Streak(weeks: Int) {
 @Composable
 private fun ResumeCard(session: WorkoutSession, onResume: () -> Unit) {
     val colors = EmberTheme.colors
-    val minutes = ((nowMillis() - session.startedAtUtc) / 60_000).coerceAtLeast(0)
+    val now = nowMillis()
+    val minutes = WorkoutTimeCap.elapsedMillis(session.startedAtUtc, now) / 60_000
+    val forgotten = WorkoutTimeCap.isOver(session, now)
     val finished = session.entries.count { it.completedAtUtc != null }
     val doneSets = session.entries.sumOf { e -> e.strengthSets.count { it.performedAtUtc != null } }
     val shape = RoundedCornerShape(20.dp)
@@ -198,7 +202,7 @@ private fun ResumeCard(session: WorkoutSession, onResume: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                HomeText.inProgress.text("n" to minutes),
+                if (forgotten) HomeText.whenDidYouFinish.text() else HomeText.inProgress.text("n" to minutes),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,
@@ -217,8 +221,8 @@ private fun ResumeCard(session: WorkoutSession, onResume: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(Icons.Rounded.PlayArrow, null, tint = colors.onPrimary, modifier = Modifier.size(18.dp))
-            Text(AppText.resume.text(), color = colors.onPrimary, fontWeight = FontWeight.Bold)
+            if (!forgotten) Icon(Icons.Rounded.PlayArrow, null, tint = colors.onPrimary, modifier = Modifier.size(18.dp))
+            Text(if (forgotten) HomeText.pickTime.text() else AppText.resume.text(), color = colors.onPrimary, fontWeight = FontWeight.Bold)
         }
     }
 }

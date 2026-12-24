@@ -18,6 +18,7 @@ import com.lukr99.workout.domain.SetTag
 import com.lukr99.workout.domain.StrengthSet
 import com.lukr99.workout.domain.WorkoutEntry
 import com.lukr99.workout.domain.WorkoutSession
+import com.lukr99.workout.domain.WorkoutTimeCap
 import com.lukr99.workout.domain.WorkoutSessionStatus
 import com.lukr99.workout.domain.WorkoutTemplate
 import com.lukr99.workout.domain.positionOfferFor
@@ -166,12 +167,37 @@ class LiveWorkoutViewModel(
     /** Ensure a live session exists (resumes an existing one) and load it into the draft. */
     fun startOrResume(templateId: String? = null) {
         viewModelScope.launch {
+            dropForgottenEmptyWorkout()
             val resuming = repo.getActiveSession() != null
             val session = repo.createWorkoutSession(templateId = templateId)
             draftState.value = session
             doneSetIdsState.value = session.setIdsMarkedDone
             if (!resuming) suggestLocation()
         }
+    }
+
+    /** A forgotten workout with no exercises holds nothing to ask about, so a new start replaces it. */
+    private suspend fun dropForgottenEmptyWorkout() {
+        val now = nowMillis()
+        val forgotten = repo.getActiveSession()?.takeIf { it.entries.isEmpty() && WorkoutTimeCap.isOver(it, now) } ?: return
+        repo.saveWorkoutSession(
+            forgotten.copy(
+                status = WorkoutSessionStatus.Discarded,
+                endedAtUtc = WorkoutTimeCap.allowedFinish(forgotten, now, now),
+            ),
+        )
+    }
+
+    private var openedForFinishTime: String? = null
+
+    /**
+     * True the first time a forgotten workout is met since Ember started, so it opens by itself once
+     * and does not come back each time the owner looks away from it.
+     */
+    fun shouldOpenForFinishTime(session: WorkoutSession, now: Long = nowMillis()): Boolean {
+        if (session.entries.isEmpty() || !WorkoutTimeCap.isOver(session, now) || openedForFinishTime == session.id) return false
+        openedForFinishTime = session.id
+        return true
     }
 
     /**
@@ -469,16 +495,18 @@ class LiveWorkoutViewModel(
 
     /**
      * Saves the workout as finished, unticked sets counted or left out, then runs [afterSave] (the
-     * template update, if any). A non-blank [name] replaces the workout's name.
+     * template update, if any). A non-blank [name] replaces the workout's name. [finishedAt] is the
+     * finish picked for a forgotten workout; without one it ends now. Either way it lasts a day at most.
      */
-    fun finish(countUnticked: Boolean, name: String? = null, afterSave: suspend (WorkoutSession) -> Unit = {}, onDone: () -> Unit) {
+    fun finish(countUnticked: Boolean, name: String? = null, finishedAt: Long? = null, afterSave: suspend (WorkoutSession) -> Unit = {}, onDone: () -> Unit) {
         val session = draftState.value ?: return onDone()
         if (finalizing) return
         finalizing = true
         viewModelScope.launch {
             try {
                 persistJob?.cancelAndJoin()
-                val counted = nowMillis().let { session.withUntickedSets(countUnticked, it).completedAt(it) }
+                val counted = nowMillis().let { now -> WorkoutTimeCap.allowedFinish(session, finishedAt ?: now, now) }
+                    .let { session.withUntickedSets(countUnticked, it).completedAt(it) }
                     .let { if (name.isNullOrBlank()) it else it.copy(name = name.trim()) }
                 // Count the PR marks again, so a set edited or unticked after its banner keeps no stale mark.
                 val prIds = runCatching { insights.prSetIds(counted) { repo.locationScope(it, counted.locationId) } }.getOrNull()

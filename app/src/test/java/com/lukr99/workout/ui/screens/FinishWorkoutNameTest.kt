@@ -50,7 +50,7 @@ class FinishWorkoutNameTest {
                     template = null,
                     units = UnitSystem.Metric,
                     nowUtcMillis = 40 * 60_000L,
-                    onFinish = { _, _, _, workoutName -> pickedName = workoutName },
+                    onFinish = { _, _, _, workoutName, _ -> pickedName = workoutName },
                     onDismiss = {},
                 )
             }

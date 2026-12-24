@@ -37,6 +37,20 @@ object LiveSheetsText : TextCatalog("live_sheets") {
     // Finish sheet
     val finishTitle = msg("Finish workout?", "Dokončit trénink?")
     val statTime = msg("Time", "Čas")
+    // A workout still running after a day (WorkoutTimeCap)
+    val forgottenTitle = msg("When did you finish?", "Kdy jsi skončil?")
+    val forgottenHint = msg(
+        "This workout started {start} and was never finished. A workout can last one day at most, so pick when it ended.",
+        "Tenhle trénink začal {start} a nikdy neskončil. Trénink může trvat nejvýš jeden den, vyber tedy, kdy skončil.",
+    )
+    val finishTime = msg("FINISH TIME", "ČAS KONCE")
+    val finishAfterLastSet = msg("Last set, {time}", "Poslední série, {time}")
+    val finishAfterHour = msg("1 hour", "1 hodina")
+    val finishAfterHourAndHalf = msg("1.5 hours", "1,5 hodiny")
+    val finishAfterTwoHours = msg("2 hours", "2 hodiny")
+    val changeFinishTime = msg("Change", "Změnit")
+    val useFinishTime = msg("Use this time", "Použít tento čas")
+    val notNow = msg("Not now", "Teď ne")
     val statLifted = msg("Lifted", "Zvednuto")
     val statSets = msg("Sets", "Série")
     val statPrs = msg("PRs", "OR")

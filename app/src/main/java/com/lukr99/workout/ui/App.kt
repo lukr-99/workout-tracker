@@ -20,8 +20,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -29,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lukr99.workout.ui.i18n.AppText
 import com.lukr99.workout.data.AppContainer
@@ -114,6 +117,17 @@ fun App(container: AppContainer) {
     fun startWorkout(templateId: String? = null) {
         liveVm.startOrResume(templateId)
         nav.push(Route.LiveWorkout)
+    }
+
+    // A workout forgotten for more than a day opens by itself, and its screen asks when it ended.
+    var resumes by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        resumes++
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(activeSession, resumes) {
+        val session = activeSession ?: return@LaunchedEffect
+        if (nav.stack.isEmpty() && !runActive && liveVm.shouldOpenForFinishTime(session)) startWorkout()
     }
 
     fun startRun() {

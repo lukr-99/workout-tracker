@@ -156,7 +156,8 @@ fun WorkoutSession.withUntickedSets(countThem: Boolean, now: Long): WorkoutSessi
 
 /**
  * The finished workout as it is saved: exercises without sets or cardio data are dropped, and every
- * exercise gets a start and an end.
+ * exercise gets a start and an end. [now] can lie in the past, when a forgotten workout gets its real
+ * finish; nothing in the workout is then left later than that.
  */
 fun WorkoutSession.completedAt(now: Long): WorkoutSession = copy(
     status = WorkoutSessionStatus.Completed,
@@ -164,7 +165,7 @@ fun WorkoutSession.completedAt(now: Long): WorkoutSession = copy(
     completedDateUtc = now,
     entries = entries
         .filter { it.strengthSets.isNotEmpty() || it.cardioData != null }
-        .map { entry -> entry.finishedAt(now).copy(completedAtUtc = entry.completedAtUtc ?: now) },
+        .map { entry -> entry.finishedAt(now).copy(completedAtUtc = entry.completedAtUtc ?: now).noLaterThan(now) },
 )
 
 /**
@@ -198,6 +199,12 @@ fun List<WorkoutSession>.lastSetsFor(exerciseId: String): List<StrengthSet> {
 private fun WorkoutEntry.finishedAt(now: Long): WorkoutEntry = copy(
     startedAtUtc = startedAtUtc ?: strengthSets.mapNotNull(StrengthSet::performedAtUtc).minOrNull() ?: now,
     completedAtUtc = now,
+)
+
+private fun WorkoutEntry.noLaterThan(finish: Long): WorkoutEntry = copy(
+    startedAtUtc = startedAtUtc?.coerceAtMost(finish),
+    completedAtUtc = completedAtUtc?.coerceAtMost(finish),
+    strengthSets = strengthSets.map { it.copy(performedAtUtc = it.performedAtUtc?.coerceAtMost(finish)) },
 )
 
 private fun legacySetType(tags: Set<SetTag>): SetType = when {

@@ -7,5 +7,6 @@ object LiveWorkoutTags {
     const val WORKOUT_NOTE = "live_workout_note"
     const val DISCARD = "live_discard"
     const val LOCATION = "live_location"
+    const val FINISH_TIME = "live_finish_time"
     const val SPLIT_PROMPT = "live_split_prompt"
 }

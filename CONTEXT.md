@@ -13,6 +13,11 @@ _Avoid_: Movement, lift (as a noun for a catalog item)
 One strength session from start to finish. In code it is `WorkoutSession`.
 _Avoid_: Session (in copy), log, training
 
+**Forgotten workout**:
+A workout still running a day after it started. A workout lasts one day at most, so Ember asks when it
+ended. In code the rule is `WorkoutTimeCap`.
+_Avoid_: Expired, overdue, stale (in copy)
+
 **Exercise in a workout**:
 One exercise as it was done in one workout, with its sets. It keeps a snapshot of the exercise's
 name and body part. In code it is `WorkoutEntry`.
@@ -131,5 +136,6 @@ _Avoid_: Test app, beta
   "No templates yet" then "A template is a saved list of exercises..." and New template.
 - **Gesture hints** are one muted line with an icon, next to the thing they explain, like "Tap a
   set's number for tags, effort, a note, or to remove it."
-- **Settings** rows each have a one-line hint, and each section has a description.
+- **Settings** rows each have a one-line hint, each category's page says what it is for, and its row in
+  the list says what it is set to now ("Kilograms, rest 2:00").
 - Use the words above. Plain English, short sentences, no em-dashes.

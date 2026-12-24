@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lukr99.workout.domain.WorkoutSession
+import com.lukr99.workout.domain.WorkoutTimeCap
 import com.lukr99.workout.domain.WorkoutTemplate
 import com.lukr99.workout.settings.UnitSystem
 import com.lukr99.workout.ui.LiveWorkoutViewModel
@@ -144,12 +145,15 @@ fun LiveWorkoutScreen(
     }
 
     val session = draft
+    // A workout left running for a day was forgotten: ask when it ended, each time it is opened.
+    val forgotten = session != null && session.entries.isNotEmpty() && WorkoutTimeCap.isOver(session, nowUtcMillis)
+    LaunchedEffect(forgotten) { if (forgotten && sheet == null) sheet = LiveSheet.ConfirmFinish }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             LiveTopBar(
                 name = session?.name ?: LiveWorkoutText.defaultName.text(),
                 summary = listOf(
-                    Format.duration(((nowUtcMillis - (session?.startedAtUtc ?: nowUtcMillis)) / 1000).coerceAtLeast(0)),
+                    Format.duration(WorkoutTimeCap.elapsedMillis(session?.startedAtUtc ?: nowUtcMillis, nowUtcMillis) / 1000),
                     "${Format.volume(vm.estimatedVolumeKg(), units)} ${Format.unitLabel(units)}",
                     LiveWorkoutText.setsCount.text(doneIds.size),
                 ).joinToString(" \u00b7 "),
@@ -213,7 +217,7 @@ fun LiveWorkoutScreen(
                         },
                         supersetSize = entry.supersetGroup?.let { supersetMembers[it].orEmpty().size } ?: 0,
                         collapsed = entry.completedAtUtc != null && entry.id !in expandedFinishedEntries,
-                        nowUtcMillis = nowUtcMillis,
+                        nowUtcMillis = minOf(nowUtcMillis, (session?.startedAtUtc ?: nowUtcMillis) + WorkoutTimeCap.MAX_MILLIS),
                         notes = EntryCardNotes(
                             exerciseNote = catalogExercise?.notes.orEmpty(),
                             previous = previousNotes[entry.exerciseId],

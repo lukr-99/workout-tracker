@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +51,7 @@ import com.lukr99.workout.domain.TemplateChange
 import com.lukr99.workout.domain.WorkoutNameSuggestions
 import com.lukr99.workout.domain.WorkoutSession
 import com.lukr99.workout.domain.WorkoutTemplate
+import com.lukr99.workout.domain.WorkoutTimeCap
 import com.lukr99.workout.domain.changesIn
 import com.lukr99.workout.domain.setIdsMarkedDone
 import com.lukr99.workout.domain.untickedSetCount
@@ -70,7 +72,7 @@ import kotlinx.datetime.toLocalDateTime
 /**
  * "Finish workout?" with the numbers so far. When the workout started from [template] and went
  * differently, it lists the changes and asks whether to update the template, keep it, or save the
- * changes as a new one.
+ * changes as a new one. A workout past [WorkoutTimeCap] was forgotten, so it also asks when it ended.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -81,9 +83,10 @@ internal fun FinishWorkoutSheet(
     nowUtcMillis: Long,
     /**
      * The template choice, the new template's name, whether unticked sets count as done, and the
-     * name picked for a workout that still had the default one (null keeps the name as it is).
+     * name picked for a workout that still had the default one (null keeps the name as it is), and
+     * the finish picked for a forgotten workout (null means now).
      */
-    onFinish: (TemplateChoice, String, Boolean, String?) -> Unit,
+    onFinish: (TemplateChoice, String, Boolean, String?, Long?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = EmberTheme.colors
@@ -108,6 +111,9 @@ internal fun FinishWorkoutSheet(
         }
     }
     var workoutName by remember { mutableStateOf("") }
+    val forgotten = WorkoutTimeCap.isOver(session, nowUtcMillis)
+    var pickedFinish by rememberSaveable(session.id) { mutableStateOf(WorkoutTimeCap.suggestedFinish(session)) }
+    val finishAt = if (forgotten) pickedFinish else nowUtcMillis
     val workoutNameLabel = LiveSheetsText.nameFieldLabel.text()
 
     ModalBottomSheet(
@@ -116,10 +122,11 @@ internal fun FinishWorkoutSheet(
         containerColor = colors.surface,
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 20.dp)) {
-            Text(LiveSheetsText.finishTitle.text(), style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
+            Text((if (forgotten) LiveSheetsText.forgottenTitle else LiveSheetsText.finishTitle).text(), style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
             Text(session.name, style = MaterialTheme.typography.bodyLarge, color = colors.textSecondary)
+            if (forgotten) FinishTimePicker(session, pickedFinish, onPick = { pickedFinish = it })
             Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Stat(Format.duration(((nowUtcMillis - session.startedAtUtc) / 1000).coerceAtLeast(0)), "", LiveSheetsText.statTime.text(), Modifier.weight(1f))
+                Stat(Format.duration(WorkoutTimeCap.elapsedMillis(session.startedAtUtc, finishAt) / 1000), "", LiveSheetsText.statTime.text(), Modifier.weight(1f))
                 Stat(Format.volume(volumeKg, units), Format.unitLabel(units), LiveSheetsText.statLifted.text(), Modifier.weight(1f))
                 Stat(sets.toString(), "", LiveSheetsText.statSets.text(), Modifier.weight(1f))
                 Stat(prs.toString(), "", LiveSheetsText.statPrs.text(), Modifier.weight(1f), highlight = prs > 0)
@@ -204,13 +211,14 @@ internal fun FinishWorkoutSheet(
                 }
             }
             Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Pill(LiveSheetsText.keepGoing.text(), filled = false, Modifier.weight(1f), onDismiss)
+                Pill((if (forgotten) LiveSheetsText.notNow else LiveSheetsText.keepGoing).text(), filled = false, Modifier.weight(1f), onDismiss)
                 Pill(LiveSheetsText.finish.text(), filled = true, Modifier.weight(1f)) {
                     onFinish(
                         if (template != null && changes.isNotEmpty()) choice else TemplateChoice.Keep,
                         newName,
                         countUnticked,
                         workoutName.trim().takeIf { canName && it.isNotEmpty() },
+                        pickedFinish.takeIf { forgotten },
                     )
                 }
             }
@@ -252,7 +260,7 @@ private fun ChangeLine(change: TemplateChange) {
 }
 
 @Composable
-private fun NameChip(text: String, selected: Boolean, onClick: () -> Unit) {
+internal fun NameChip(text: String, selected: Boolean, onClick: () -> Unit) {
     val colors = EmberTheme.colors
     val shape = RoundedCornerShape(20.dp)
     Box(
