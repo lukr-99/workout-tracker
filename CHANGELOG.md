@@ -6,6 +6,8 @@ The format is inspired by Keep a Changelog, and this project currently uses simp
 
 ## [Unreleased]
 
+## [2.13.0] - 2026-12-24
+
 ### Added
 
 - **A workout lasts one day at most.** If you forget to finish one, its clock stops after 24 hours and
